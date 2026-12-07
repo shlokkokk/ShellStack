@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { tools, categories, searchTools, type Tool } from '../data/kaliTools';
 import { 
   Terminal, Search, ChevronRight, Code, Info, TerminalSquare, Layers, 
@@ -26,12 +27,53 @@ const categoryIcons: Record<string, React.ElementType> = {
 // Let's render them in an accordion or full cards!
 
 const ToolsDirectory = () => {
+  const { search } = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
   const [visibleTools, setVisibleTools] = useState<Tool[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+
+  useEffect(() => {
+    if (!search) return;
+
+    const params = new URLSearchParams(search);
+    const trimmedQ = params.get('q')?.trim() ?? '';
+    const trimmedTool = params.get('tool')?.trim() ?? '';
+
+    if (!trimmedQ && !trimmedTool) return;
+
+    setSelectedCategory('all');
+
+    if (trimmedQ) {
+      setSearchQuery(trimmedQ);
+    }
+
+    if (trimmedTool) {
+      const normalized = trimmedTool.toLowerCase();
+      const slug = normalized.replace(/[^a-z0-9]/g, '');
+      const found =
+        tools.find(
+          (t) =>
+            t.id.toLowerCase() === normalized ||
+            t.name.toLowerCase() === normalized
+        ) ??
+        (slug
+          ? tools.find(
+              (t) =>
+                t.id.toLowerCase().replace(/[^a-z0-9]/g, '') === slug ||
+                t.name.toLowerCase().replace(/[^a-z0-9]/g, '') === slug
+            )
+          : undefined);
+
+      if (found) {
+        setSelectedTool(found);
+      } else if (!trimmedQ) {
+        setSearchQuery(trimmedTool);
+      }
+    }
+  }, [search]);
 
   // Use scored search results and then apply category filtering.
   const filteredTools = useMemo(() => {

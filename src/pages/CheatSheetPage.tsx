@@ -24,7 +24,7 @@ import {
   Zap,
   Play,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { masterCheatSheet } from '../data/masterCheatSheet';
 import { useRunInTerminal } from '../hooks/useRunInTerminal';
 
@@ -67,11 +67,49 @@ const getCategoryIcon = (categoryId: string): React.ElementType => {
 };
 
 const CheatSheetPage = () => {
+  const { search } = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>(masterCheatSheet[0].id);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!search) return;
+
+    const params = new URLSearchParams(search);
+    const trimmedCategory = (params.get('category') || params.get('id'))?.trim() ?? '';
+    const trimmedQ = params.get('q')?.trim() ?? '';
+
+    if (trimmedQ) {
+      setSearchQuery(trimmedQ);
+    }
+
+    if (!trimmedCategory) return;
+
+    const normalized = trimmedCategory.toLowerCase();
+    const slug = normalized.replace(/[^a-z0-9]/g, '');
+    const found =
+      masterCheatSheet.find(
+        (c) =>
+          c.id.toLowerCase() === normalized ||
+          c.name.toLowerCase() === normalized
+      ) ??
+      (slug
+        ? masterCheatSheet.find(
+            (c) =>
+              c.id.toLowerCase().replace(/[^a-z0-9]/g, '') === slug ||
+              c.name.toLowerCase().replace(/[^a-z0-9]/g, '') === slug
+          )
+        : undefined);
+
+    if (found) {
+      if (!trimmedQ) {
+        setSearchQuery('');
+      }
+      setActiveCategory(found.id);
+    }
+  }, [search]);
 
   useEffect(() => {
     const header = headerRef.current;
